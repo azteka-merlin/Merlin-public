@@ -4,6 +4,7 @@ import { Check, ChevronDown, CircleAlert, Clock, Crown, Menu, X, Zap } from "luc
 import { FaTiktok, FaTwitch, FaYoutube } from "react-icons/fa6";
 import { dictionaries, initialLocale, type Locale } from "./i18n";
 import { CatalogPage } from "./CatalogPage";
+import { updateVerificationDigit } from "./verification-code";
 import { AccountPremiumTabs } from "./AccountPremiumTabs";
 import { buildResultAnchorUrl, focusResultPanelAfterRender } from "./result-anchor";
 import {
@@ -2152,6 +2153,7 @@ function Plans({
         deliveryMode?: "email" | "staging_test";
       }>("/api/public/email-verification/start", { email }, t("genericError"));
       setPending(action);
+      setForm((current) => ({ ...current, code: "" }));
       setCooldown(Number(payload.cooldownSeconds || 60));
       setMode("verify");
       setMessage(
@@ -3149,7 +3151,7 @@ function VerificationCodeInput({
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = value.padEnd(6, " ").slice(0, 6).split("");
   const setCode = (next: string, focusIndex?: number) => {
-    const sanitized = next.replace(/\D/g, "").slice(0, 6);
+    const sanitized = next.replace(/[^0-9 ]/g, "").slice(0, 6).trimEnd();
     onChange(sanitized);
     if (typeof focusIndex === "number") {
       window.requestAnimationFrame(() =>
@@ -3178,18 +3180,10 @@ function VerificationCodeInput({
             autoComplete={index === 0 ? "one-time-code" : "off"}
             aria-label={`${label} ${index + 1}`}
             value={digit.trim()}
+            onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => {
-              const typed = event.target.value.replace(/\D/g, "");
-              if (typed.length > 1) {
-                setCode(
-                  value.slice(0, index) + typed + value.slice(index + 1),
-                  Math.min(5, index + typed.length),
-                );
-                return;
-              }
-              const chars = value.padEnd(6, " ").slice(0, 6).split("");
-              chars[index] = typed;
-              setCode(chars.join(""), typed ? index + 1 : index);
+              const next = updateVerificationDigit(value, index, event.target.value);
+              setCode(next.value, next.focus);
             }}
             onKeyDown={(event) => {
               if (
@@ -3206,7 +3200,7 @@ function VerificationCodeInput({
             }}
             onPaste={(event) => {
               event.preventDefault();
-              setCode(event.clipboardData.getData("text"), 5);
+              setCode(event.clipboardData.getData("text").replace(/\D/g, ""), 5);
             }}
             className={cx(
               "h-12 rounded-xl border bg-background/70 text-center text-lg font-semibold text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-14",
@@ -3845,6 +3839,7 @@ function AccessModal({
         t("genericError"),
       );
       setEmail(normalized);
+      setCode("");
       setCooldown(Number(payload.cooldownSeconds || 60));
       setStep("verify");
       setMessage(
