@@ -1,3 +1,5 @@
+import { PasswordResetPage, PasswordResetRequestForm } from "./PasswordReset";
+import { readPasswordResetLink } from "./password-reset";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check, ChevronDown, CircleAlert, Clock, Crown, Menu, X, Zap } from "lucide-react";
@@ -166,7 +168,7 @@ type AccessDetailsPayload = {
     } | null;
   };
 };
-type AccessStep = "identify" | "verify" | "details" | "upgrade-status";
+type AccessStep = "identify" | "verify" | "details" | "upgrade-status" | "reset-request";
 type AccessPlanChangeView = "overview" | "change" | "preview" | "replace";
 type PublicPlanChangePreview = {
   currentTier: PlanTier;
@@ -2062,7 +2064,7 @@ function Plans({
         tone: "warn",
       });
     } else if (access === "me") {
-      setAccessNotice("");
+      setAccessNotice(params.get("password-reset") === "success" ? t("passwordResetSuccess") : "");
       setAccessOpen(true);
     }
   }, [locale]);
@@ -3768,7 +3770,7 @@ function AccessModal({
       setStep("upgrade-status");
       setUpgradeStatus("processing");
     } else {
-      setStep("identify");
+      setStep(new URLSearchParams(window.location.search).get("password-reset") === "request" ? "reset-request" : "identify");
       const remembered = localStorage.getItem("merlin_checkout_email") || "";
       setEmail((value) => value || remembered);
     }
@@ -4251,6 +4253,7 @@ function AccessModal({
               error={errors.recoveryPin}
               hint={t("pinHint")}
             />
+            <button type="button" disabled={loading} onClick={() => { setStep("reset-request"); setMessage(""); setErrors({}); }} className="inline-flex min-h-10 items-center text-sm font-medium text-primary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{t("passwordResetForgot")}</button>
             <label className="flex cursor-pointer items-center gap-3 text-sm text-muted-foreground">
               <input
                 type="checkbox"
@@ -4270,6 +4273,7 @@ function AccessModal({
             </Button>
           </form>
         )}
+        {step === "reset-request" && <PasswordResetRequestForm initialEmail={email} locale={locale} t={t} onBack={() => { setStep("identify"); setRecoveryPin(""); setErrors({}); setMessage(""); }} />}
         {step === "verify" && (
           <form className="mt-6 space-y-5" onSubmit={confirmAccess}>
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -6034,7 +6038,14 @@ function MyAccessPage({
 }
 
 export function App() {
-  const [locale, setLocaleState] = useState<Locale>(() => initialLocale());
+  const [passwordReset] = useState(() => window.location.pathname.replace(/\/$/, "") === "/meu-acesso" ? readPasswordResetLink(window.location.hash) : null);
+  const [locale, setLocaleState] = useState<Locale>(() => passwordReset?.locale || initialLocale());
+  useEffect(() => {
+    if (passwordReset) {
+      window.history.replaceState({}, "", window.location.pathname + window.location.search);
+      if (passwordReset.locale) localStorage.setItem("merlin_public_language", passwordReset.locale);
+    }
+  }, [passwordReset]);
   const [billing, setBilling] = useState<BillingState>(INITIAL_BILLING_STATE);
   const [version, setVersion] = useState("");
   const dict = useMemo(
@@ -6117,6 +6128,8 @@ export function App() {
       window.removeEventListener("hashchange", focusRequestedSection);
     };
   }, [billing.loaded]);
+
+  if (passwordReset) return <div className="min-h-screen bg-background text-foreground"><AppHeader purchaseAvailable={purchaseAvailable} locale={locale} setLocale={setLocale} t={t} /><PasswordResetPage token={passwordReset.token} t={t} /></div>;
 
   if (
     window.location.pathname === "/meu-acesso" ||

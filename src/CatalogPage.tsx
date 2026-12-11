@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as Collapsible from "@radix-ui/react-collapsible";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, LoaderCircle, Search } from "lucide-react";
+import { ChevronDown, Info, LoaderCircle, Search } from "lucide-react";
 import { FaSteam } from "react-icons/fa";
 import { GameImage } from "./GameImage";
 
@@ -71,6 +71,13 @@ function CatalogContent({ t }: { t: TFn }) {
     </div>
     {(isWaitingForSearch || query.isFetching) && <p className="mt-3 inline-flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle size={16} className="animate-spin" />{t("catalogSearching")}</p>}
     <Collapsible.Root className="mt-6 border-y border-border py-4 sm:py-5"><div className="grid gap-5 md:grid-cols-3"><div><h2 className="font-semibold">{t("catalogStandard")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("catalogStandardInfo")}</p></div><div><h2 className="font-semibold text-primary">{t("catalogPremium")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("catalogPremiumInfo")}</p></div><div><h2 className="font-semibold">{t("catalogReviewing")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("catalogReviewingInfo")}</p></div></div><Collapsible.Trigger className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary md:hidden">{t("catalogPlanRules")}<ChevronDown size={16} /></Collapsible.Trigger><Collapsible.Content className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground md:block"><p>{t("catalogPlanRulesInfo")}</p></Collapsible.Content></Collapsible.Root>
+    <aside aria-labelledby="catalog-online-notice-title" className="mt-5 flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 sm:px-5 sm:py-4">
+      <Info aria-hidden size={18} className="mt-0.5 shrink-0 text-primary" />
+      <div className="min-w-0">
+        <h2 id="catalog-online-notice-title" className="text-sm font-semibold">{t("catalogOnlineNoticeTitle")}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("catalogOnlineNoticeBody")}</p>
+      </div>
+    </aside>
     {isRefreshing ? (
       <div className="mt-8 grid gap-4 lg:grid-cols-3">
         {Array.from({ length: 10 }).map((_, index) => <div key={index} className="h-20 animate-pulse rounded-md bg-card" />)}

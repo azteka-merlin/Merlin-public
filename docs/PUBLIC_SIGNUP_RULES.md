@@ -32,3 +32,12 @@ Este documento registra os contratos que a tela publica precisa preservar. Ele e
 ## Ativacao Premium
 
 Para ativações Premium, a ativacao e contabilizada quando `completePremiumActivation` conclui no backend. Bronze consome uma das tres ativacoes e o cooldown e aplicado nesse mesmo momento. Esta tela nao deve mover confirmacao para depois do Launcher nem introduzir rollback automatico.
+
+## Recuperação da senha de Meu acesso
+
+- O link “Esqueci minha senha” fica na identificação do Meu acesso e usa os mesmos campos e botões do site.
+- O pedido informa somente o e-mail e o idioma. Quando não existe um acesso recuperável, a interface mostra: “Não foi possível recuperar seu acesso com o e-mail informado. Confira os dados ou entre em contato com o suporte.” Essa diferenciação revela o resultado da busca por e-mail; não retornar status da licença, nomes ou motivos internos.
+- O e-mail utiliza o transporte transacional existente. O link abre `/meu-acesso` com token no fragmento e validade de 30 minutos; o fragmento é removido da barra de endereço na abertura e o token não é persistido no armazenamento do navegador.
+- A nova senha e sua confirmação seguem as regras atuais da senha de recuperação. A conclusão retorna automaticamente ao login com a confirmação de que a pessoa já pode entrar novamente.
+- O link só pode ser usado uma vez. A confirmação encerra as sessões públicas anteriores, os handoffs ainda não utilizados e os outros links de redefinição da licença. Não cria uma sessão automaticamente.
+- API: `POST /api/public/access/password-reset/request` e `POST /api/public/access/password-reset/confirm`. Aplicar a migration `0104_public_password_resets.sql` antes de publicar a API e publicar o Public por último. Nenhuma migration remota ou publicação é feita pelos testes locais.
